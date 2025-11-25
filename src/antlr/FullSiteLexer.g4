@@ -9,6 +9,7 @@ JINJA_STMT_START:  '{%'     -> pushMode(JINJA_STMT_MODE);
 
 HTML_TAG_OPEN:     '<'      -> pushMode(HTML_TAG_MODE);
 HTML_TEXT:         ~[<{]+   ;
+PY_START: '<<<PY>>>' -> pushMode(PYTHON_MODE);
 
 WS: [ \t\r\n]+ -> skip;
 
@@ -58,6 +59,10 @@ ATTR_STRING:
 // ========================================================
 // JINJA2 EXPRESSION MODE: {{ ... }}
 // ========================================================
+JINJA_STRING
+    : '"' (~["])* '"'
+    | '\'' (~['])* '\''
+    ;
 mode JINJA_EXPR_MODE;
 
 JINJA_EXPR_END: '}}' -> popMode;
@@ -80,6 +85,8 @@ JINJA_DIV:      '/';
 
 JINJA_INT:      [0-9]+;
 JINJA_ID:       [a-zA-Z_][a-zA-Z0-9_]*;
+
+
 
 
 // ========================================================
@@ -110,6 +117,7 @@ JINJA_STMT_GT:      '>';
 JINJA_STMT_COLON: ':';
 JINJA_STMT_LP: '(';
 JINJA_STMT_RP: ')';
+
 
 
 // ========================================================
@@ -183,6 +191,9 @@ PY_PLUS:     '+';
 PY_MINUS:    '-';
 PY_MUL:      '*';
 PY_DIV:      '/';
+PY_ASSIGN: '=';
+PY_LP: '(';
+PY_RP: ')';
 
 PY_NEWLINE:   [\r\n]+ -> skip;
 PY_WS:        [ \t]+ -> skip;
