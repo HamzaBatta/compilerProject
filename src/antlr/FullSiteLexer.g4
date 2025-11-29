@@ -1,201 +1,203 @@
 lexer grammar FullSiteLexer;
 
-// ========================================================
-// BASE MODE
-// ========================================================
+/*
+-----------------------------------------
+ DEFAULT MODE (HTML OUTSIDE TAGS)
+-----------------------------------------
+*/
 
-JINJA_EXPR_START:  '{{'     -> pushMode(JINJA_EXPR_MODE);
-JINJA_STMT_START:  '{%'     -> pushMode(JINJA_STMT_MODE);
+HTML_COMMENT
+    : '<!--' .*? '-->' -> skip
+    ;
 
-HTML_TAG_OPEN:     '<'      -> pushMode(HTML_TAG_MODE);
-HTML_TEXT:         ~[<{]+   ;
-PY_START: '<<<PY>>>' -> pushMode(PYTHON_MODE);
+JINJA_EXPR_OPEN
+    : '{{' -> pushMode(JINJA_EXPR_MODE)
+    ;
 
-WS: [ \t\r\n]+ -> skip;
+JINJA_STMT_OPEN
+    : '{%' -> pushMode(JINJA_STMT_MODE)
+    ;
 
+PY_BLOCK_OPEN
+    : '<<<PY>>>' -> pushMode(PY_MODE)
+    ;
 
-// ========================================================
-// HTML TAG MODE
-// ========================================================
+HTML_TAG_OPEN
+    : '<' -> pushMode(HTML_TAG_MODE)
+    ;
+
+HTML_TEXT
+    : ~[<]+
+    ;
+
+/*
+-----------------------------------------
+ MODE: HTML_TAG_MODE
+-----------------------------------------
+*/
+
 mode HTML_TAG_MODE;
 
-TAG_CLOSE:      '>'      -> popMode;
-TAG_SLASH_CLOSE:'/>'     -> popMode;
-TAG_SLASH:      '/'      ;
-
-EQUALS: '=';
-
-HTML_HTML:  'html';
-HTML_HEAD:  'head';
-HTML_BODY:  'body';
-HTML_DIV:   'div';
-HTML_SPAN:  'span';
-HTML_A:     'a';
-HTML_IMG:   'img';
-HTML_P:     'p';
-HTML_H1:    'h1';
-HTML_H2:    'h2';
-HTML_H3:    'h3';
-HTML_UL:    'ul';
-HTML_LI:    'li';
-
-
-ATTR_CLASS:   'class';
-ATTR_ID:      'id';
-ATTR_STYLE:   'style';
-ATTR_SRC:     'src';
-ATTR_HREF:    'href';
-ATTR_ALT:     'alt';
-
-HTML_ATTR_NAME: [a-zA-Z_:][a-zA-Z0-9_:-]*;
-
-
-ATTR_STRING:
-      '"' (~["])* '"'
-    | '\'' (~['])* '\''
+TAG_SLASH_CLOSE
+    : '/>' -> popMode
     ;
 
+TAG_CLOSE
+    : '>'  -> popMode
+    ;
 
-// ========================================================
-// JINJA2 EXPRESSION MODE: {{ ... }}
-// ========================================================
-JINJA_STRING
+TAG_SLASH
+    : '/'
+    ;
+
+HTML_TAG_NAME
+    : [a-zA-Z_:][a-zA-Z0-9:._-]*
+    ;
+
+ATTR_CLASS
+    : 'class'
+    ;
+
+ATTR_ID
+    : 'id'
+    ;
+
+HTML_ATTR_NAME
+    : [a-zA-Z_:][a-zA-Z0-9:._-]*
+    ;
+
+EQUALS
+    : '='
+    ;
+
+ATTR_STRING
     : '"' (~["])* '"'
-    | '\'' (~['])* '\''
     ;
-mode JINJA_EXPR_MODE;
 
-JINJA_EXPR_END: '}}' -> popMode;
+WS
+    : [ \t\r\n]+ -> skip
+    ;
 
-JINJA_DOT:      '.';
-JINJA_COMMA:    ',';
-JINJA_COLON:    ':';
-JINJA_LP:       '(';
-JINJA_RP:       ')';
-JINJA_OP_EQ:      '==';
-JINJA_OP_NEQ:     '!=';
-JINJA_OP_LTE:     '<=';
-JINJA_OP_GTE:     '>=';
-JINJA_OP_LT:      '<';
-JINJA_OP_GT:      '>';
-JINJA_PLUS:     '+';
-JINJA_MINUS:    '-';
-JINJA_MUL:      '*';
-JINJA_DIV:      '/';
+STYLE_OPEN
+    : 'style'   -> pushMode(CSS_MODE)
+    ;
 
-JINJA_INT:      [0-9]+;
-JINJA_ID:       [a-zA-Z_][a-zA-Z0-9_]*;
-
-
-
-
-// ========================================================
-// JINJA2 STATEMENT MODE: {% ... %}
-// ========================================================
-mode JINJA_STMT_MODE;
-
-JINJA_STMT_END: '%}' -> popMode;
-
-JINJA_FOR:      'for';
-JINJA_END_FOR:  'endfor';
-JINJA_IF:       'if';
-JINJA_ELIF:     'elif';
-JINJA_ELSE:     'else';
-JINJA_END_IF:   'endif';
-
-JINJA_IN:       'in';
-
-JINJA_STMT_ID:  [a-zA-Z_][a-zA-Z0-9_]*;
-JINJA_STMT_INT: [0-9]+;
-
-JINJA_STMT_EQ:      '==';
-JINJA_STMT_NEQ:     '!=';
-JINJA_STMT_LTE:     '<=';
-JINJA_STMT_GTE:     '>=';
-JINJA_STMT_LT:      '<';
-JINJA_STMT_GT:      '>';
-JINJA_STMT_COLON: ':';
-JINJA_STMT_LP: '(';
-JINJA_STMT_RP: ')';
-
-
-
-// ========================================================
-// INLINE CSS MODE (triggered only inside style="...")
-// ========================================================
-
-STYLE_OPEN: '"' -> pushMode(CSS_MODE) ;
-
-
+/*
+-----------------------------------------
+ MODE: CSS_MODE
+-----------------------------------------
+*/
 mode CSS_MODE;
 
-STYLE_CLOSE: '"' -> popMode;
-
-CSS_COLOR:           'color';
-CSS_BACKGROUND:      'background';
-CSS_BACKGROUND_COLOR:'background-color';
-CSS_MARGIN:          'margin';
-CSS_PADDING:         'padding';
-CSS_WIDTH:           'width';
-CSS_HEIGHT:          'height';
-CSS_DISPLAY:         'display';
-CSS_FLEX:            'flex';
-CSS_FONT_SIZE:       'font-size';
-CSS_FONT_WEIGHT:     'font-weight';
-
-CSS_COLON: ':';
-CSS_SEMI:  ';';
-CSS_HASH:  '#';
-
-// CSS values
-CSS_NUMBER: [0-9]+ ('px'|'rem'|'%' )?;
-CSS_IDENT:  [a-zA-Z_][a-zA-Z0-9_-]*;
-
-
-// ========================================================
-// PYTHON MODE
-// ========================================================
-mode PYTHON_MODE;
-
-PY_END: '<<<PY-END>>>' -> popMode;
-
-
-PY_DEF:       'def';
-PY_RETURN:    'return';
-PY_FOR:       'for';
-PY_WHILE:     'while';
-PY_IF:        'if';
-PY_ELSE:      'else';
-PY_ELIF:      'elif';
-PY_IN:        'in';
-PY_IMPORT:    'import';
-PY_FROM:      'from';
-PY_CLASS:     'class';
-
-
-PY_ID:        [a-zA-Z_][a-zA-Z0-9_]*;
-PY_INT:       [0-9]+;
-
-PY_STRING:
-      '"' (~["])* '"'
-    | '\'' (~['])* '\''
+CSS_CLOSE_BRACE
+    : '}' -> popMode
     ;
 
-PY_EQ:       '==';
-PY_NEQ:      '!=';
-PY_LTE:      '<=';
-PY_GTE:      '>=';
-PY_LT:       '<';
-PY_GT:       '>';
-PY_PLUS:     '+';
-PY_MINUS:    '-';
-PY_MUL:      '*';
-PY_DIV:      '/';
-PY_ASSIGN: '=';
-PY_LP: '(';
-PY_RP: ')';
+CSS_OPEN_BRACE
+    : '{'
+    ;
 
-PY_NEWLINE:   [\r\n]+ -> skip;
-PY_WS:        [ \t]+ -> skip;
+CSS_COLON
+    : ':'
+    ;
 
-PY_OTHER:     . ;
+CSS_SEMI
+    : ';'
+    ;
+
+CSS_PROPERTY
+    : [a-zA-Z-]+
+    ;
+
+CSS_VALUE
+    : ~[;{}\r\n]+
+    ;
+
+CSS_WS
+    : [ \t\r\n]+ -> skip
+    ;
+
+/*
+-----------------------------------------
+ MODE: JINJA_EXPR_MODE
+-----------------------------------------
+*/
+mode JINJA_EXPR_MODE;
+
+JINJA_EXPR_CLOSE
+    : '}}' -> popMode
+    ;
+
+JINJA_STRING
+    : '"' (~["])* '"'
+    ;
+
+JINJA_ID
+    : [a-zA-Z_][a-zA-Z0-9_]*
+    ;
+
+JINJA_DOT
+    : '.'
+    ;
+
+JINJA_OP
+    : [+\-*/%]
+    ;
+
+JINJA_NUMBER
+    : [0-9]+ ('.' [0-9]+)?
+    ;
+
+JINJA_WS
+    : [ \t\r\n]+ -> skip
+    ;
+
+/*
+-----------------------------------------
+ MODE: JINJA_STMT_MODE
+-----------------------------------------
+*/
+mode JINJA_STMT_MODE;
+
+JINJA_STMT_CLOSE
+    : '%}' -> popMode
+    ;
+
+JINJA_STMT_ID
+    : [a-zA-Z_][a-zA-Z0-9_]*
+    ;
+
+JINJA_STMT_STRING
+    : '"' (~["])* '"'
+    ;
+
+JINJA_STMT_OP
+    : [+\-*/%]
+    ;
+
+JINJA_STMT_NUMBER
+    : [0-9]+ ('.' [0-9]+)?
+    ;
+
+JINJA_STMT_DOT
+    : '.'
+    ;
+
+JINJA_STMT_WS
+    : [ \t\r\n]+ -> skip
+    ;
+
+/*
+-----------------------------------------
+ MODE: PY_MODE
+-----------------------------------------
+*/
+mode PY_MODE;
+
+PY_BLOCK_CLOSE
+    : '<<<ENDPY>>>' -> popMode
+    ;
+
+PY_TEXT
+    : .+?
+    ;
